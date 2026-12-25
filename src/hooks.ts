@@ -34,6 +34,7 @@ export function hubOptions(raw: Record<string, unknown> = {}): StartHubOptions {
     port: strictOptionNumber(raw.port, "port"),
     magpieQuotaUrl: optionString(raw.magpieQuotaUrl) ?? optionString(raw.quotaUrl),
     magpieManagementKey: optionString(raw.magpieManagementKey) ?? optionString(raw.magpieKey),
+    balanceProviders: raw.balanceProviders as "used" | "all" | string[] | undefined,
     managementKey: optionString(raw.managementKey) ?? optionString(raw.token),
     dataDir: optionString(raw.dataDir),
     cacheTtlMs: strictOptionNumber(raw.cacheTtlMs, "cacheTtlMs"),

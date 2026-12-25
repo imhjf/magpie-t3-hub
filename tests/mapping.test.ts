@@ -116,6 +116,29 @@ describe("usage translation", () => {
     expect(authFiles(built).filter((file) => !file.disabled)).toHaveLength(1);
   });
 
+  test("filters only wallet balances by provider without hiding subscriptions", () => {
+    const built = buildSnapshot(
+      {
+        data: [
+          { provider: "neko-api", name: "Neko API", balance: "$100", windows: [] },
+          { provider: "ddl", name: "ddl", balance: "$90", windows: [] },
+          { provider: "qoder", name: "Qoder", windows: [{ name: "Credits", used: 20 }] },
+        ],
+      },
+      { fetchedAt: NOW, balanceProviders: new Set(["neko-api"]) },
+    );
+    const carrier = built.accounts.find((entry) => entry.key === "magpie/providers")!;
+    const usage = claudeUsageFor(carrier, NOW);
+    expect(usage.limits?.map((limit) => limit.scope?.model?.display_name)).toEqual([
+      "Neko API · 余额 $100",
+      "Qoder",
+    ]);
+    expect(httpQuotaResponse(built).accounts.map((entry) => entry.id).sort()).toEqual([
+      "neko-api/Neko API",
+      "qoder/Qoder",
+    ]);
+  });
+
   test("maps native Claude windows to five_hour, seven_day and scoped limits", () => {
     const usage = claudeUsageFor(account("claude/claude@example.com"), NOW) as ClaudeUsage;
     expect(usage.five_hour?.utilization).toBe(11);

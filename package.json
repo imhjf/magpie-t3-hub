@@ -1,6 +1,6 @@
 {
   "name": "magpie-t3code-hub",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Magpie gateway middleware that serves Magpie quotas as a CLIProxyAPI-compatible usage hub for T3 Code.",
   "type": "module",
@@ -50,6 +50,7 @@
       "host": "127.0.0.1",
       "port": 4319,
       "magpieQuotaUrl": "http://127.0.0.1:3425/v1/magpie/quotas",
+      "balanceProviders": "used",
       "cacheTtlMs": 5000,
       "maxStaleMs": 600000
     },

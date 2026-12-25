@@ -606,7 +606,7 @@ function attachCarrier(
 
 export function buildSnapshot(
   upstream: MagpieQuotaResponse,
-  options: { fetchedAt?: number; stale?: boolean } = {},
+  options: { fetchedAt?: number; stale?: boolean; balanceProviders?: ReadonlySet<string> } = {},
 ): HubSnapshot {
   const fetchedAt = options.fetchedAt ?? Date.now();
   const accounts: HubAccount[] = [];
@@ -616,7 +616,12 @@ export function buildSnapshot(
   const candidates: Array<{ quota: MagpieQuotaAccount; base: string }> = [];
   for (const quota of upstream.data ?? []) {
     if (!quota || typeof quota.provider !== "string") continue;
-    candidates.push({ quota, base: accountKey(quota) });
+    let visibleQuota = quota;
+    if (options.balanceProviders && accountBalance(quota) && !options.balanceProviders.has(quota.provider)) {
+      visibleQuota = { ...quota };
+      delete visibleQuota.balance;
+    }
+    candidates.push({ quota: visibleQuota, base: accountKey(quota) });
   }
 
   const baseCounts = new Map<string, number>();

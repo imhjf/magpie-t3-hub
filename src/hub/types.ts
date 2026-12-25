@@ -150,12 +150,15 @@ export interface HubSnapshot {
   upstream: MagpieQuotaResponse;
 }
 
+export type BalanceProviderOption = "used" | "all" | ReadonlySet<string>;
+
 export interface HubConfig {
   version: string;
   host: string;
   port: number;
   magpieQuotaUrl: string;
   magpieManagementKey?: string;
+  balanceProviders: BalanceProviderOption;
   managementKey: string;
   dataDir: string;
   tokenPath?: string;

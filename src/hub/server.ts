@@ -7,6 +7,7 @@ import {
   strictOptionNumber,
 } from "./options";
 import { QuotaSource, QuotaUnavailableError, type QuotaResult } from "./magpie";
+import { parseBalanceProviderOption, t3codeBalanceProviders } from "./selection";
 import {
   accountDisplayName,
   authFiles,
@@ -58,6 +59,7 @@ export interface StartHubOptions {
   port?: number;
   magpieQuotaUrl?: string;
   magpieManagementKey?: string;
+  balanceProviders?: "used" | "all" | string[];
   managementKey?: string;
   dataDir?: string;
   cacheTtlMs?: number;
@@ -144,6 +146,7 @@ async function resolveConfig(options: StartHubOptions): Promise<HubConfig> {
     port,
     magpieQuotaUrl,
     magpieManagementKey: optionString(options.magpieManagementKey) ?? optionString(env.MAGPIE_GATEWAY_KEY),
+    balanceProviders: parseBalanceProviderOption(options.balanceProviders),
     managementKey: token.token,
     dataDir,
     tokenPath: token.path,
@@ -349,6 +352,11 @@ export async function startHub(
     const built = buildSnapshot(result.upstream, {
       fetchedAt: result.fetchedAt,
       stale: result.stale,
+      balanceProviders: config.balanceProviders === "used"
+        ? t3codeBalanceProviders()
+        : config.balanceProviders === "all"
+          ? undefined
+          : config.balanceProviders,
     });
     snapshotCache = { result, snapshot: built };
     return built;
