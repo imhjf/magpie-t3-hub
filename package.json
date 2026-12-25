@@ -1,0 +1,76 @@
+{
+  "name": "magpie-t3code-hub",
+  "version": "1.0.1",
+  "private": true,
+  "description": "Magpie gateway middleware that serves Magpie quotas as a CLIProxyAPI-compatible usage hub for T3 Code.",
+  "type": "module",
+  "files": [
+    "src",
+    "ui",
+    "README.md"
+  ],
+  "keywords": [
+    "magpie",
+    "magpie-plugin",
+    "magpie-middleware",
+    "t3-code",
+    "cliproxyapi",
+    "quota",
+    "usage"
+  ],
+  "license": "MIT",
+  "magpie": {
+    "name": "T3 Code Hub",
+    "hooks": "./src/hooks.ts",
+    "middleware": "./src/hub.middleware.js",
+    "page": {
+      "title": "T3 Code Hub",
+      "titles": {
+        "zh": "T3 Code Hub"
+      },
+      "file": "ui/page.html",
+      "icon": "ui/icon.svg",
+      "service": {
+        "port": 4319,
+        "option": "port"
+      }
+    },
+    "panels": [
+      {
+        "slot": "settings",
+        "file": "ui/key.html",
+        "title": "T3 Code Hub",
+        "titles": {
+          "zh": "T3 Code Hub"
+        }
+      }
+    ],
+    "options": {
+      "managementKey": "",
+      "host": "127.0.0.1",
+      "port": 4319,
+      "magpieQuotaUrl": "http://127.0.0.1:3425/v1/magpie/quotas",
+      "cacheTtlMs": 5000,
+      "maxStaleMs": 600000
+    },
+    "summary": {
+      "en": "Serve Magpie quota as a CLIProxyAPI usage hub for T3 Code.",
+      "zh": "把 Magpie 的额度以 CLIProxyAPI Hub 的形式提供给 T3 Code。"
+    }
+  },
+  "scripts": {
+    "dev": "bun run src/standalone.ts",
+    "start": "bun run src/standalone.ts",
+    "token": "bun run src/cli/token.ts",
+    "verify": "bun run src/cli/verify.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "codegraph:index": "codegraph index",
+    "codegraph:sync": "codegraph sync",
+    "codegraph:status": "codegraph status"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.17",
+    "typescript": "^5.9.2"
+  }
+}
