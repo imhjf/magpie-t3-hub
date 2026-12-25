@@ -90,8 +90,8 @@ describe("usage translation", () => {
     const built = buildSnapshot(
       {
         data: [
-          { provider: "neko-api", name: "Neko API", kind: "balance", balance: "$102.63", windows: [] },
-          { provider: "neko-api", name: "Neko API", kind: "balance", balance: "$102.63", windows: [] },
+          { provider: "neko-api", name: "Neko API", kind: "balance", user: "dp", balance: "$102.63", windows: [] },
+          { provider: "neko-api", name: "Neko API", kind: "balance", user: "cx", balance: "$102.63", windows: [] },
           { provider: "deepseek", name: "DeepSeek", kind: "balance", balance: "¥114.73", windows: [] },
         ],
       },
@@ -821,15 +821,18 @@ describe("HTTP quota source projection", () => {
 
   test("includes balance-only accounts in the generic HTTP source", () => {
     const built = buildSnapshot(
-      { data: [{ provider: "ddl", name: "ddl", kind: "balance", balance: "$90.87", windows: [] }] },
+      { data: [
+        { provider: "ddl", name: "ddl", kind: "balance", user: "cc", balance: "$90.87", windows: [] },
+        { provider: "ddl", name: "ddl", kind: "balance", user: "cx", balance: "$90.87", windows: [] },
+      ] },
       { fetchedAt: NOW },
     );
     expect(httpQuotaResponse(built)).toEqual({
       version: 1,
       accounts: [
         {
-          id: "ddl/ddl",
-          label: "ddl",
+          id: "ddl/cc",
+          label: "ddl · cc",
           windows: [{ id: "90_87", kind: "other", label: "余额 $90.87", usedPercent: 0 }],
         },
       ],

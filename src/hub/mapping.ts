@@ -562,7 +562,7 @@ function attachCarrier(
     if (usableWindows(account.quota).length > 0) return true;
     const balance = accountBalance(account.quota);
     if (!balance) return true;
-    const key = [account.quota.provider, account.quota.user, accountDisplayName(account.quota), balance].join("\u0000");
+    const key = [account.quota.provider, accountDisplayName(account.quota), balance].join("\u0000");
     if (seenBalances.has(key)) {
       account.authFile.disabled = true;
       return false;
@@ -709,7 +709,7 @@ export function httpQuotaResponse(
   const accounts: HttpQuotaAccount[] = [];
   for (const account of snapshot.accounts) {
     if (account.key === CARRIER_KEY) continue;
-    if (account.quota.lapsed) continue;
+    if (account.quota.lapsed || (account.authFile.disabled && !account.carriedBy)) continue;
     if (!include(account)) continue;
     const rawWindows = usableWindows(account.quota);
     const balance = accountBalance(account.quota);
