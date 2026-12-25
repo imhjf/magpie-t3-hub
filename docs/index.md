@@ -122,7 +122,7 @@ T3 Code 的 CLIProxyAPI usage source 只处理 `provider` 为 `codex` 或 `claud
 
 1. **T3 Code 目前只认 `codex` / `claude` 两种账号**。非原生供应商只能挂在 Claude 组里的 “Magpie” 账号下显示，行名前缀固定为 “Weekly ·”。这是 T3 的数据模型限制，不是 Hub 的数据问题。
 2. **scoped 行的语义仍是 Weekly**：Codex 只有 primary / secondary；Claude 原生有 5 小时 / 7 天，其余窗口走 scoped 桶。Antigravity 的 5 小时 / 7 天会分别显示，但 5 小时那一行仍带 T3 加的 `Weekly ·` 前缀，进度刻度也按 7 天计算；数值和重置时间文字是准确的。
-3. **余额型账号不显示**：DeepSeek 余额、OpenCode Zen 余额没有百分比窗口，T3 的进度条模型无法表达，Hub 会把这些账号标记为 disabled。
+3. **余额以信息行显示**：DeepSeek 和中转站的钱包余额没有百分比窗口，Hub 用 `余额 <文本>` 行展示；该行的百分比固定为 0，不代表余额消耗程度。
 4. **reset credits 不暴露**：Magpie 没有向插件开放 reset-credit 消费接口，因此 Hub 不向 T3 广告可消费的 reset credits，避免出现点了没用的按钮。
 5. **生命周期跟随 Magpie 插件宿主**：Magpie 退出、插件被禁用或插件宿主重启时，Hub 会短暂不可用。
 6. **T3 Code 的 CLIProxyAPI 适配器是内部实现**：本项目按 T3 Code `0.1.7` 的实际代码验证；T3 升级后若契约变化，需要同步调整 `src/hub/mapping.ts` 与协议文档。

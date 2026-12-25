@@ -98,6 +98,7 @@ Codex 账号可能带 reset credits：
 | `kind` | string | `subscription` 或 `balance` |
 | `plan` | string? | 套餐名，如 `pro`、`plus`、`teams`、`Free plan` |
 | `user` | string? | 账号邮箱、用户名或 `API key`；余额型账号可能缺失 |
+| `balance` | string? | 钱包余额文本，如 `$90.87`、`¥114.73` |
 | `windows` | array | 额度窗口；余额型账号可能为空 |
 | `readAt` | ISO string? | Magpie 读取上游额度的时间 |
 | `error` | string? | 读取失败原因；可能仍有旧窗口。Hub 仍按 `readAt` 提供这些旧窗口，但超过 `maxStaleMs` 或没有 `readAt` 时 api-call 返回 503 |
@@ -128,7 +129,7 @@ Codex 账号可能带 reset credits：
 |---|---|
 | 账号 key | `provider/user`；无 `user` 时用 `provider/name`，重名再加 `#2` |
 | auth index | `sha256(基础 key + 账号指纹)` 取前 24 位十六进制；指纹取 provider/name/user/plan/kind，与是否出现同名账号无关 |
-| disabled | `lapsed` 存在，或没有任何可推导百分比的窗口 |
+| disabled | `lapsed` 存在，或没有任何可推导百分比的窗口和 `balance` 文本 |
 | Claude 原生桶 | 窗口名精确为 5 小时 / 7 天 / Session / Weekly |
 | Codex 原生桶 | 精确 5 小时 / 7 天；否则接受通用 `Primary` / `Secondary`；都不匹配则账号 disabled |
 | 其他窗口 | 统一转成 `weekly_scoped`，标签带 `account.name` |
@@ -157,5 +158,5 @@ curl -s -H "Authorization: Bearer $(bun run token)" \
 
 - `used` 是百分比，不是原始次数；缺失时 Hub 可以从 `remaining` 或 `amount` / `limit` 推导。
 - `windows` 不是数组时按空处理；数组里的 `null` 或其他非对象条目会被跳过，不会让整个 Hub 报错。
-- `kind: "balance"` 的账号（DeepSeek、OpenCode Zen）没有百分比窗口，Hub 不向 T3 展示。
+- `kind: "balance"` 的账号没有百分比窗口时，Hub 用 `balance` 文本生成 `余额 <文本>` 信息行；同一钱包的多个 API Key 只显示一行。
 - `resets` 里的 reset credits 不会转发给 T3；Magpie 没有给插件提供消费这些额度的接口。

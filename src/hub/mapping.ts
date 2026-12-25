@@ -319,12 +319,22 @@ export function claudeUsageFor(
       continue;
     }
     const headline = headlineWindow(rider.quota);
-    if (!headline) continue;
+    if (headline) {
+      limits.push({
+        kind: "weekly_scoped",
+        percent: clampPercent(windowUsed(headline) as number),
+        resets_at: isoReset(headline, rider.referenceAt),
+        scope: { model: { display_name: uniqueScopedLabel(label, seenSlugs) } },
+      });
+      continue;
+    }
+    const balance = accountBalance(rider.quota);
+    if (!balance) continue;
     limits.push({
       kind: "weekly_scoped",
-      percent: clampPercent(windowUsed(headline) as number),
-      resets_at: isoReset(headline, rider.referenceAt),
-      scope: { model: { display_name: uniqueScopedLabel(label, seenSlugs) } },
+      percent: 0,
+      resets_at: null,
+      scope: { model: { display_name: uniqueScopedLabel(`${label} · 余额 ${balance}`, seenSlugs) } },
     });
   }
 
@@ -461,6 +471,12 @@ export function accountDisplayName(account: MagpieQuotaAccount): string {
   return typeof account.name === "string" && account.name.trim() ? account.name.trim() : account.provider;
 }
 
+function accountBalance(account: MagpieQuotaAccount): string | undefined {
+  return typeof account.balance === "string" && account.balance.trim()
+    ? account.balance.trim()
+    : undefined;
+}
+
 function accountKey(account: MagpieQuotaAccount): string {
   const user = typeof account.user === "string" ? account.user.trim() : "";
   if (user) return `${account.provider}/${user}`;
@@ -493,7 +509,8 @@ function authFileFor(account: MagpieQuotaAccount, key: string, base: string): Cl
   const hasWindows = bars
     ? Boolean(bars.session || bars.week)
     : usableWindows(account).length > 0;
-  const wasDisabled = Boolean(account.lapsed) || !hasWindows;
+  const hasBalance = !native && accountBalance(account) !== undefined;
+  const wasDisabled = Boolean(account.lapsed) || (!hasWindows && !hasBalance);
 
   const cliproxyProvider: "claude" | "codex" = account.provider === "codex" ? "codex" : "claude";
   const file: CliproxyAuthFile = {
@@ -538,9 +555,21 @@ function attachCarrier(
   byAuthIndex: Map<string, HubAccount>,
   fetchedAt: number,
 ): void {
+  const seenBalances = new Set<string>();
   const riders = accounts.filter(
     (account) => !isNativeProvider(account.quota.provider) && !account.authFile.disabled,
-  );
+  ).filter((account) => {
+    if (usableWindows(account.quota).length > 0) return true;
+    const balance = accountBalance(account.quota);
+    if (!balance) return true;
+    const key = [account.quota.provider, account.quota.user, accountDisplayName(account.quota), balance].join("\u0000");
+    if (seenBalances.has(key)) {
+      account.authFile.disabled = true;
+      return false;
+    }
+    seenBalances.add(key);
+    return true;
+  });
   // Only accounts with an email can be merged into T3's own sign-in, so only
   // those need a merge-proof weekly row.
   const weeklyMirrors = accounts.filter(
@@ -683,7 +712,8 @@ export function httpQuotaResponse(
     if (account.quota.lapsed) continue;
     if (!include(account)) continue;
     const rawWindows = usableWindows(account.quota);
-    if (rawWindows.length === 0) continue;
+    const balance = accountBalance(account.quota);
+    if (rawWindows.length === 0 && !balance) continue;
 
     const seenIds = new Set<string>();
     const windows: HttpQuotaWindow[] = rawWindows.map((window, index) => {
@@ -697,6 +727,16 @@ export function httpQuotaResponse(
         ...(resetsAt ? { resetsAt } : {}),
       };
     });
+
+    if (balance) {
+      const label = `余额 ${balance}`;
+      windows.push({
+        id: uniqueWindowId(label, windows.length, seenIds),
+        kind: "other",
+        label,
+        usedPercent: 0,
+      });
+    }
 
     accounts.push({
       id: account.key,

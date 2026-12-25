@@ -35,6 +35,7 @@ export interface MagpieQuotaAccount {
   kind?: string;
   plan?: string;
   user?: string;
+  balance?: string;
   windows?: MagpieQuotaWindow[];
   readAt?: string;
   error?: string;

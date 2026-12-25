@@ -9,7 +9,7 @@
 | `claude` | `claude` | `user` | T3 写死 `Claude Subscription` | Claude：5h / 7d / scoped |
 | `codex` | `codex` | `user` | `plan_type`（如 `plus`） | Codex：primary / secondary |
 | 其他（`cursor`、`qoder`、`qoder-cn`、`workbuddy-ai`、`antigravity`……） | `claude`（`disabled: true`，由 Claude 账号承载） | — | — | 每个使用中的池 / 窗口成为承载账号的一行 `Weekly · <供应商> · <窗口>` |
-| `kind: "balance"` 且无窗口 | — | — | — | 不返回（disabled） |
+| `kind: "balance"` 且有 `balance` 文本 | `claude`（由 Magpie 账号承载） | — | — | `余额 <文本>` 信息行 |
 | 无任何带 `used` 的窗口 | — | — | — | 不返回（disabled） |
 | `lapsed` 非空 | — | — | — | 不返回（disabled） |
 
@@ -120,6 +120,7 @@ Weekly · Claude Code        44%
 - 被承载的账号在 auth-files 中 `disabled: true`，在 `/v1/hub/status` 中带 `carriedBy`。
 - 有 `5 hours` / `7 days` 池的账号：每个使用中的池分别输出 **5 小时一行、7 天一行**（按 Magpie 的池顺序，5 小时在前）。不再合并成“最紧窗口”。
 - 没有 5 小时 / 7 天池的账号：仍只取**用量最高**（最先耗尽）的窗口；用量相同时取 Magpie 顺序中的第一个。其余窗口不显示。
+- 没有窗口但有 `balance` 的账号：生成 `<供应商> · 余额 <文本>` 信息行，百分比固定为 0；provider、user、名称和余额都相同的 API Key 卡片只保留一行。
 - 行名为供应商名（`account.name`）；同名账号多于一个时为 `<name> · <user>`。T3 按 slug 区分行，slug 冲突时追加 ` #2`。
 - 带窗口的 5 小时 / 7 天行继续加上 ` · <窗口名>`，例如 `Antigravity · user@x.com · Gemini · 5 hours`；T3 会再补上 `Weekly · ` 前缀。
 - 被承载账号有 `error` 且 `readAt` 缺失或超过 `maxStaleMs` 时，只去掉这一行，不影响承载账号。
@@ -137,7 +138,7 @@ Hub 不把以下账号放进 T3 的探测列表：
 | `lapsed` 非空 | 登录已过期，数据不可信 |
 | 没有任何可推导百分比的窗口（`used`、`remaining` 或 `amount` + `limit`），或窗口全部是 `text: true` 的说明文本 | T3 画不出进度条 |
 | Codex 账号没有任何可映射的 5h/7d 或 Primary/Secondary 窗口 | 避免 T3 显示空卡片 |
-| `kind: "balance"` 且无窗口 | 余额是文本，不是百分比 |
+| 没有窗口且没有 `balance` 文本 | T3 没有可显示的数据 |
 
 注意：**有 `error` 但仍有旧窗口**的账号不会被禁用。Magpie 可能暂时读不到上游，但旧窗口仍有参考价值。不过 `api-call` 只在该账号的 `readAt` 存在、且距现在不超过 `maxStaleMs` 时返回这些旧窗口；否则返回内层 `status_code: 503`。
 

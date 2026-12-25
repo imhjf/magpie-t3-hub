@@ -48,7 +48,7 @@ describe("auth-files projection", () => {
     expect(carrier?.disabled).toBe(false);
   });
 
-  test("hides accounts T3 Code cannot draw: balances, empty windows and lapsed sign-ins", () => {
+  test("hides accounts T3 Code cannot draw: balance-less empty windows and lapsed sign-ins", () => {
     const disabled = new Map(
       snapshot.accounts.map((entry) => [entry.key, entry.authFile.disabled]),
     );
@@ -86,6 +86,36 @@ describe("auth-files projection", () => {
 });
 
 describe("usage translation", () => {
+  test("shows wallet balances and deduplicates keys sharing one wallet", () => {
+    const built = buildSnapshot(
+      {
+        data: [
+          { provider: "neko-api", name: "Neko API", kind: "balance", balance: "$102.63", windows: [] },
+          { provider: "neko-api", name: "Neko API", kind: "balance", balance: "$102.63", windows: [] },
+          { provider: "deepseek", name: "DeepSeek", kind: "balance", balance: "¥114.73", windows: [] },
+        ],
+      },
+      { fetchedAt: NOW },
+    );
+    const carrier = built.accounts.find((entry) => entry.key === "magpie/providers")!;
+    const usage = claudeUsageFor(carrier, NOW) as ClaudeUsage;
+    expect(usage.limits).toEqual([
+      {
+        kind: "weekly_scoped",
+        percent: 0,
+        resets_at: null,
+        scope: { model: { display_name: "Neko API · 余额 $102.63" } },
+      },
+      {
+        kind: "weekly_scoped",
+        percent: 0,
+        resets_at: null,
+        scope: { model: { display_name: "DeepSeek · 余额 ¥114.73" } },
+      },
+    ]);
+    expect(authFiles(built).filter((file) => !file.disabled)).toHaveLength(1);
+  });
+
   test("maps native Claude windows to five_hour, seven_day and scoped limits", () => {
     const usage = claudeUsageFor(account("claude/claude@example.com"), NOW) as ClaudeUsage;
     expect(usage.five_hour?.utilization).toBe(11);
@@ -787,6 +817,23 @@ describe("HTTP quota source projection", () => {
       { id: "window_4", kind: "other", label: "中文窗口", usedPercent: 30 },
       { id: "window_5", kind: "other", label: "中文窗口", usedPercent: 40 },
     ]);
+  });
+
+  test("includes balance-only accounts in the generic HTTP source", () => {
+    const built = buildSnapshot(
+      { data: [{ provider: "ddl", name: "ddl", kind: "balance", balance: "$90.87", windows: [] }] },
+      { fetchedAt: NOW },
+    );
+    expect(httpQuotaResponse(built)).toEqual({
+      version: 1,
+      accounts: [
+        {
+          id: "ddl/ddl",
+          label: "ddl",
+          windows: [{ id: "90_87", kind: "other", label: "余额 $90.87", usedPercent: 0 }],
+        },
+      ],
+    });
   });
 
   test("omits accounts rejected by the servability filter", () => {
