@@ -250,6 +250,33 @@ describe("usage translation", () => {
     ]);
   });
 
+  test("keeps Kimi Code's monthly window alongside session and weekly", () => {
+    const built = buildSnapshot(
+      {
+        data: [
+          {
+            provider: "kimi-code-cn",
+            name: "Kimi For Coding",
+            windows: [
+              { name: "5 hours", used: 28.41, resetsAt: "2026-12-25T16:52:14Z" },
+              { name: "7 days", used: 0, resetsAt: "2026-12-31T09:52:14Z" },
+              { name: "Month", used: 31.76, remaining: 68.24, resetsAt: "2027-01-16T09:52:14Z" },
+            ],
+          },
+        ],
+      },
+      { fetchedAt: NOW },
+    );
+    const carrier = built.accounts.find((entry) => entry.key === "magpie/providers")!;
+    const usage = claudeUsageFor(carrier, NOW);
+    expect(usage.limits?.map((limit) => limit.scope?.model?.display_name)).toEqual([
+      "Kimi For Coding · 5 hours",
+      "Kimi For Coding · 7 days",
+      "Kimi For Coding · Month",
+    ]);
+    expect(usage.limits?.map((limit) => limit.percent)).toEqual([28.41, 0, 31.76]);
+  });
+
   test("keeps a first Antigravity pool visible when every pool is untouched", () => {
     const built = buildSnapshot(
       {

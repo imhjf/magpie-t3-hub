@@ -77,15 +77,22 @@ function riderDurationWindows(account: MagpieQuotaAccount): MagpieQuotaWindow[] 
     entry.used = Math.max(entry.used, windowUsed(window) ?? 0);
     pools.set(parsed.family, entry);
   }
+  const additional = usableWindows(account)
+    .filter((window) => !durationWindow(window))
+    .sort((a, b) => (windowUsed(b) ?? 0) - (windowUsed(a) ?? 0))
+    .slice(0, 1);
   if (pools.size === 0) return [];
   const entries = [...pools.values()];
   const active = entries.filter((entry) => entry.used > 0);
   const chosen = active.length > 0 ? active : entries.slice(0, 1);
-  return chosen.flatMap((entry) =>
-    [entry.session, entry.week].filter(
-      (window): window is MagpieQuotaWindow => window !== undefined,
+  return [
+    ...chosen.flatMap((entry) =>
+      [entry.session, entry.week].filter(
+        (window): window is MagpieQuotaWindow => window !== undefined,
+      ),
     ),
-  );
+    ...additional,
+  ];
 }
 
 /** Generic names a Codex account may use instead of 5h/7d, never model scopes. */
